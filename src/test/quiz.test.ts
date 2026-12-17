@@ -98,6 +98,13 @@ describe('generateChallengeQuestion', () => {
       assertValidQuestion(question)
       kinds.add(question.kind)
       expect(question.answer).toBe(question.kind === 'missing' ? question.b : question.a * question.b)
+
+      if (question.kind === 'missing') {
+        // The prompt should read: a x ? = (a*b). The answer is the missing factor (b).
+        expect(question.a * question.b).toBeGreaterThanOrEqual(question.a)
+        expect(question.answer).toBe(question.b)
+        expect(question.options).toContain(question.b)
+      }
     }
 
     expect(kinds.has('missing')).toBe(true)

@@ -89,8 +89,12 @@ function missingFactorDistractors(a: number, b: number): number[] {
 }
 
 function createQuestion(a: number, b: number, kind: QuestionKind, rng: Rng): Question {
-  const answer = kind === 'missing' ? b : a * b
-  const candidates = kind === 'missing' ? missingFactorDistractors(a, b) : multiplyDistractors(a, b)
+  const product = a * b
+  const answer = kind === 'missing' ? b : product
+  const candidates =
+    kind === 'missing'
+      ? missingFactorDistractors(a, b).filter((value) => value !== product)
+      : multiplyDistractors(a, b)
   const max = kind === 'missing' ? 20 : Number.POSITIVE_INFINITY
   const involved = a === b ? [a] : [a, b]
 

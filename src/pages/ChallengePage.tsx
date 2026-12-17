@@ -238,7 +238,7 @@ export function ChallengePage({ progress, saveChallengeResult }: ChallengePagePr
         <>
           {question.a} <span className="math-op">×</span>{' '}
           <span className="answer-blank">?</span> <span className="math-op">=</span>{' '}
-          {question.answer}
+          {question.a * question.b}
         </>
       ) : (
         <>

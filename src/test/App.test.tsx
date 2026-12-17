@@ -60,7 +60,7 @@ describe('Learning Tables app', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Perfect round!' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(document.querySelector('.score-big')?.textContent).toBe('10/10')
   })
 
   it('opens the challenge setup and lets a player pick a level', async () => {
