@@ -8,10 +8,13 @@ import { OptionButton } from '@/components/OptionButton'
 import { StarsRow } from '@/components/StarsRow'
 import { MIXED_FOCUS_OPTIONS, QUESTION_COUNTS, TABLE_NUMBERS, focusDescription, focusLabel } from '@/data/tables'
 import { answerExplanation, generatePracticeRound, questionSpoken } from '@/lib/quiz'
-import type { AnswerEntry, FocusId, Question } from '@/types'
+import { resolveFocusTables } from '@/data/tables'
+import { getAdaptiveTableWeights } from '@/lib/progress'
+import type { AnswerEntry, FocusId, Progress, Question } from '@/types'
 
 interface PracticePageProps {
   initialFocus: FocusId
+  progress: Progress
   addAnswer: (question: Question, correct: boolean) => void
   finishPracticeRound: () => void
 }
@@ -20,6 +23,7 @@ type Phase = 'setup' | 'playing' | 'results'
 
 export function PracticePage({
   initialFocus,
+  progress,
   addAnswer,
   finishPracticeRound,
 }: PracticePageProps) {
@@ -71,7 +75,8 @@ export function PracticePage({
   const startRound = () => {
     answerLockRef.current = false
     advanceLockRef.current = false
-    setQuestions(generatePracticeRound(focus, count))
+    const weights = getAdaptiveTableWeights(progress, resolveFocusTables(focus))
+    setQuestions(generatePracticeRound(focus, count, Math.random, weights))
     setIndex(0)
     setSelected(null)
     setAnswers([])
@@ -233,6 +238,10 @@ export function PracticePage({
               <div>
                 <dt>Hints</dt>
                 <dd>Always on</dd>
+              </div>
+              <div>
+                <dt>Question mix</dt>
+                <dd>Adapts to you</dd>
               </div>
             </dl>
             <button type="button" className="btn btn-primary btn-lg btn-block" onClick={startRound}>

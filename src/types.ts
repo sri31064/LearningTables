@@ -34,15 +34,26 @@ export interface ChallengeRecord {
   highScore: number
   bestStreak: number
   gamesPlayed: number
+  totalCorrect: number
+  totalAnswered: number
+  totalScore: number
+  lastAccuracy: number
 }
 
 export interface Progress {
   version: 1
+  childName: string
   tables: Record<string, TableStats>
   challenge: Record<ChallengeLevelId, ChallengeRecord>
   totalAttempts: number
   totalCorrect: number
   practiceRounds: number
+}
+
+export interface ProfilesStore {
+  version: 2
+  activeChildName: string
+  profiles: Record<string, Progress>
 }
 
 export interface ChallengeLevel {
@@ -68,4 +79,6 @@ export interface ChallengeResult {
   accuracy: number
   stars: number
   rank: string
+  grade: string
+  ratingLabel: string
 }

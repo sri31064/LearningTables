@@ -15,6 +15,8 @@ export type Route =
   | { name: 'learn'; table: number }
   | { name: 'practice'; focus: FocusId }
   | { name: 'challenge' }
+  | { name: 'progress' }
+  | { name: 'children' }
 
 export function parseRoute(rawPath: string): Route {
   const path = rawPath.split('?')[0].split('#')[0]
@@ -37,6 +39,14 @@ export function parseRoute(rawPath: string): Route {
 
   if (segments[0] === 'challenge') {
     return { name: 'challenge' }
+  }
+
+  if (segments[0] === 'progress') {
+    return { name: 'progress' }
+  }
+
+  if (segments[0] === 'children') {
+    return { name: 'children' }
   }
 
   return { name: 'home' }

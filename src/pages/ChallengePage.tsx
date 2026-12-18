@@ -15,11 +15,19 @@ import {
   createInitialChallengeState,
 } from '@/lib/challenge'
 import { generateChallengeQuestion, questionSpoken } from '@/lib/quiz'
+import { getAdaptiveTableWeights } from '@/lib/progress'
 import type { ChallengeLevelId, ChallengeResult, Progress, Question } from '@/types'
 
 interface ChallengePageProps {
   progress: Progress
-  saveChallengeResult: (levelId: ChallengeLevelId, score: number, bestStreak: number) => void
+  addAnswer: (question: Question, correct: boolean) => void
+  saveChallengeResult: (
+    levelId: ChallengeLevelId,
+    score: number,
+    bestStreak: number,
+    correct: number,
+    answered: number,
+  ) => void
 }
 
 const HOW_IT_WORKS: Array<{ icon: IconName; title: string; text: string }> = [
@@ -53,7 +61,7 @@ function rankIcon(stars: number): IconName {
   return 'sprout'
 }
 
-export function ChallengePage({ progress, saveChallengeResult }: ChallengePageProps) {
+export function ChallengePage({ progress, addAnswer, saveChallengeResult }: ChallengePageProps) {
   const [state, dispatch] = useReducer(
     challengeReducer,
     'sprout' as ChallengeLevelId,
@@ -97,25 +105,34 @@ export function ChallengePage({ progress, saveChallengeResult }: ChallengePagePr
     if (state.phase !== 'results' || !state.result) return
     if (lastRecordedRef.current === state.result) return
     lastRecordedRef.current = state.result
-    saveChallengeResult(state.result.levelId, state.result.score, state.result.bestStreak)
+    saveChallengeResult(
+      state.result.levelId,
+      state.result.score,
+      state.result.bestStreak,
+      state.result.correct,
+      state.result.answered,
+    )
   }, [state.phase, state.result, saveChallengeResult])
 
   const startGame = (levelId: ChallengeLevelId = state.levelId) => {
     const selectedLevel = getChallengeLevel(levelId)
     previousHighRef.current = progress.challenge[levelId]?.highScore ?? 0
     lastRecordedRef.current = null
+    const weights = getAdaptiveTableWeights(progress, selectedLevel.tables)
     dispatch({
       type: 'START',
       levelId,
       seconds: selectedLevel.seconds,
-      firstQuestion: generateChallengeQuestion(selectedLevel),
+      firstQuestion: generateChallengeQuestion(selectedLevel, null, Math.random, weights),
       now: Date.now(),
     })
   }
 
   const handleSelect = (option: number) => {
     if (state.phase !== 'playing' || state.selected !== null || !state.question) return
-    const nextQuestion = generateChallengeQuestion(level, state.question)
+    const weights = getAdaptiveTableWeights(progress, level.tables)
+    const nextQuestion = generateChallengeQuestion(level, state.question, Math.random, weights)
+    addAnswer(state.question, option === state.question.answer)
     dispatch({
       type: 'SELECT',
       option,
@@ -173,6 +190,10 @@ export function ChallengePage({ progress, saveChallengeResult }: ChallengePagePr
               size="large"
               label={`You earned ${result.stars} of 3 stars`}
             />
+            <p className="result-grade" aria-label={`Grade ${result.grade}`}>
+              Grade <strong>{result.grade}</strong>
+              <span>{result.ratingLabel}</span>
+            </p>
             <h1 ref={resultRef} tabIndex={-1}>
               {result.rank}
             </h1>

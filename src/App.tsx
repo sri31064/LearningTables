@@ -4,13 +4,22 @@ import { ChallengePage } from '@/pages/ChallengePage'
 import { HomePage } from '@/pages/HomePage'
 import { LearnPage } from '@/pages/LearnPage'
 import { PracticePage } from '@/pages/PracticePage'
+import { ProgressPage } from '@/pages/ProgressPage'
+import { ChildrenPage } from '@/pages/ChildrenPage'
 import { useProgress } from '@/hooks/useProgress'
 import { getTotalStars } from '@/lib/progress'
 import { NavigationContext, useHashRouter } from '@/lib/router'
 
 export default function App() {
   const { route, location, navigate } = useHashRouter()
-  const { progress, addAnswer, finishPracticeRound, saveChallengeResult } = useProgress()
+  const {
+    progress,
+    profiles,
+    addAnswer,
+    finishPracticeRound,
+    saveChallengeResult,
+    selectChild,
+  } = useProgress()
   const totalStars = getTotalStars(progress)
   const pageKey = `${location.path}:${location.nonce}`
 
@@ -38,7 +47,13 @@ export default function App() {
           tabIndex={-1}
         >
           {route.name === 'home' ? (
-            <HomePage key={pageKey} progress={progress} totalStars={totalStars} />
+            <HomePage
+              key={pageKey}
+              progress={progress}
+              profiles={profiles}
+              totalStars={totalStars}
+              selectChild={selectChild}
+            />
           ) : null}
 
           {route.name === 'learn' ? (
@@ -49,6 +64,7 @@ export default function App() {
             <PracticePage
               key={pageKey}
               initialFocus={route.focus}
+              progress={progress}
               addAnswer={addAnswer}
               finishPracticeRound={finishPracticeRound}
             />
@@ -58,8 +74,17 @@ export default function App() {
             <ChallengePage
               key={pageKey}
               progress={progress}
+              addAnswer={addAnswer}
               saveChallengeResult={saveChallengeResult}
             />
+          ) : null}
+
+          {route.name === 'progress' ? (
+            <ProgressPage key={pageKey} progress={progress} profiles={profiles} />
+          ) : null}
+
+          {route.name === 'children' ? (
+            <ChildrenPage key={pageKey} progress={progress} profiles={profiles} />
           ) : null}
         </main>
 

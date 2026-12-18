@@ -80,9 +80,20 @@ export function challengeRank(correct: number): string {
   return 'Warming Up'
 }
 
+export function challengeGrade(accuracy: number, answered: number): { grade: string; ratingLabel: string } {
+  if (answered === 0) return { grade: '—', ratingLabel: 'No rating yet' }
+  if (accuracy >= 95) return { grade: 'A+', ratingLabel: 'Excellent' }
+  if (accuracy >= 90) return { grade: 'A', ratingLabel: 'Amazing' }
+  if (accuracy >= 80) return { grade: 'B', ratingLabel: 'Very good' }
+  if (accuracy >= 70) return { grade: 'C', ratingLabel: 'Good progress' }
+  if (accuracy >= 50) return { grade: 'D', ratingLabel: 'Keep practicing' }
+  return { grade: 'E', ratingLabel: 'Needs more practice' }
+}
+
 function finishChallenge(state: ChallengeState): ChallengeState {
   const accuracy =
     state.answered > 0 ? Math.round((state.correct / state.answered) * 100) : 0
+  const grade = challengeGrade(accuracy, state.answered)
   const result: ChallengeResult = {
     levelId: state.levelId,
     score: state.score,
@@ -92,6 +103,8 @@ function finishChallenge(state: ChallengeState): ChallengeState {
     accuracy,
     stars: challengeStars(state.correct),
     rank: challengeRank(state.correct),
+    grade: grade.grade,
+    ratingLabel: grade.ratingLabel,
   }
 
   return {

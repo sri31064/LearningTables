@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   createEmptyProgress,
+  getAdaptiveTableWeights,
   getMasteredCount,
   getOverallAccuracy,
+  getTableAccuracy,
   getTableMastery,
   getTotalStars,
   loadProgress,
@@ -30,6 +32,7 @@ describe('progress', () => {
   it('starts with all 15 tables', () => {
     const progress = createEmptyProgress()
     expect(Object.keys(progress.tables)).toHaveLength(15)
+    expect(progress.childName).toBe('')
     expect(getTotalStars(progress)).toBe(0)
     expect(getMasteredCount(progress)).toBe(0)
   })
@@ -74,9 +77,17 @@ describe('progress', () => {
   })
 
   it('tracks challenge bests and practice rounds', () => {
-    let progress = recordChallengeResult(createEmptyProgress(), 'sprout', 120, 7)
-    progress = recordChallengeResult(progress, 'sprout', 90, 9)
-    expect(progress.challenge.sprout).toEqual({ highScore: 120, bestStreak: 9, gamesPlayed: 2 })
+    let progress = recordChallengeResult(createEmptyProgress(), 'sprout', 120, 7, 12, 15)
+    progress = recordChallengeResult(progress, 'sprout', 90, 9, 8, 10)
+    expect(progress.challenge.sprout).toEqual({
+      highScore: 120,
+      bestStreak: 9,
+      gamesPlayed: 2,
+      totalCorrect: 20,
+      totalAnswered: 25,
+      totalScore: 210,
+      lastAccuracy: 80,
+    })
 
     progress = recordPracticeRound(progress)
     expect(progress.practiceRounds).toBe(1)
@@ -85,6 +96,7 @@ describe('progress', () => {
   it('sanitizes damaged saved data', () => {
     const restored = sanitizeProgress({
       version: 1,
+      childName: '  Mira  ',
       tables: {
         4: { attempts: 10, correct: 12 },
         7: { attempts: -3, correct: 'lots' },
@@ -94,6 +106,7 @@ describe('progress', () => {
       totalCorrect: 5,
     })
 
+    expect(restored.childName).toBe('Mira')
     expect(restored.tables['4']).toEqual({ attempts: 10, correct: 10 })
     expect(restored.tables['7']).toEqual({ attempts: 0, correct: 0 })
     expect(restored.challenge.sprout.highScore).toBe(80)
@@ -126,5 +139,27 @@ describe('progress', () => {
       updated = recordAnswer(updated, makeQuestion(2, i + 1), i < 3)
     }
     expect(getOverallAccuracy(updated)).toBe(75)
+  })
+
+  it('calculates per-table accuracy and adaptive weights', () => {
+    let progress = createEmptyProgress()
+    expect(getTableAccuracy(progress.tables['2'])).toBe(0)
+
+    for (let i = 0; i < 4; i += 1) {
+      progress = recordAnswer(progress, makeQuestion(2, i + 4, [2]), i < 2)
+    }
+    expect(getTableAccuracy(progress.tables['2'])).toBe(50)
+
+    // Unseen tables get top priority; weaker tables outweigh mastered ones.
+    const weights = getAdaptiveTableWeights(progress, [2, 3])
+    expect(weights[3]).toBe(5)
+
+    let mastered = createEmptyProgress()
+    for (let i = 0; i < 12; i += 1) {
+      mastered = recordAnswer(mastered, makeQuestion(4, i + 1), true)
+    }
+    const masteredWeights = getAdaptiveTableWeights(mastered, [2, 4])
+    expect(masteredWeights[2]).toBeGreaterThan(masteredWeights[4])
+    expect(masteredWeights[4]).toBe(1)
   })
 })

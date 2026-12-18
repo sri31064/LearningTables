@@ -7,6 +7,8 @@ const NAV_ITEMS: Array<{ label: string; to: string; icon: IconName; name: Route[
   { label: 'Learn', to: '/learn', icon: 'book', name: 'learn' },
   { label: 'Practice', to: '/practice', icon: 'pencil', name: 'practice' },
   { label: 'Challenge', to: '/challenge', icon: 'trophy', name: 'challenge' },
+  { label: 'Progress', to: '/progress', icon: 'star', name: 'progress' },
+  { label: 'Children', to: '/children', icon: 'trophy', name: 'children' },
 ]
 
 interface HeaderProps {

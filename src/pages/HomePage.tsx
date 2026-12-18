@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { StarsRow } from '@/components/StarsRow'
 import { Mascot } from '@/components/Mascot'
 import { Icon } from '@/components/Icon'
+import { ProgressChart } from '@/components/ProgressChart'
 import { AppLink } from '@/lib/router'
 import { TABLE_NUMBERS } from '@/data/tables'
 import {
@@ -12,7 +14,9 @@ import type { Progress } from '@/types'
 
 interface HomePageProps {
   progress: Progress
+  profiles: Progress[]
   totalStars: number
+  selectChild: (name: string) => void
 }
 
 const MODES = [
@@ -48,9 +52,18 @@ const MODES = [
   },
 ]
 
-export function HomePage({ progress, totalStars }: HomePageProps) {
+export function HomePage({ progress, profiles, totalStars, selectChild }: HomePageProps) {
   const mastered = getMasteredCount(progress)
   const accuracy = getOverallAccuracy(progress)
+  const name = progress.childName.trim()
+  const [nameInput, setNameInput] = useState(progress.childName)
+  const savedNames = profiles.map((profile) => profile.childName.trim()).filter(Boolean)
+
+  const applyName = () => {
+    const next = nameInput.trim()
+    if (!next) return
+    selectChild(next)
+  }
 
   return (
     <div className="home-page">
@@ -60,7 +73,15 @@ export function HomePage({ progress, totalStars }: HomePageProps) {
             <span className="eyebrow-dot" /> Times tables made fun
           </p>
           <h1 id="home-title">
-            Big numbers? <span className="hero-highlight">No problem!</span>
+            {name ? (
+              <>
+                {name}&apos;s big numbers? <span className="hero-highlight">No problem!</span>
+              </>
+            ) : (
+              <>
+                Big numbers? <span className="hero-highlight">No problem!</span>
+              </>
+            )}
           </h1>
           <p className="hero-lede">
             Learn, practice, and conquer multiplication tables from 1 to 15 — one
@@ -104,6 +125,63 @@ export function HomePage({ progress, totalStars }: HomePageProps) {
           </div>
           <Mascot className="hero-mascot" />
         </div>
+      </section>
+
+      <section className="section container" aria-labelledby="progress-title">
+        <div className="section-heading progress-heading-row">
+          <div>
+            <h2 id="progress-title">Learning progress</h2>
+            <p>See which tables feel easy and which ones need a little more practice.</p>
+          </div>
+          <div className="child-profile-controls">
+            <label className="child-name-field">
+              <span>Child&apos;s name</span>
+              <div className="child-name-row">
+                <input
+                  type="text"
+                  value={nameInput}
+                  onChange={(event) => setNameInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      applyName()
+                    }
+                  }}
+                  placeholder="Type a child name"
+                  maxLength={40}
+                  aria-label="Child's name"
+                />
+                <button type="button" className="btn btn-secondary btn-sm" onClick={applyName}>
+                  Show progress
+                </button>
+              </div>
+            </label>
+            {savedNames.length > 0 ? (
+              <label className="child-name-field">
+                <span>Saved children</span>
+                <select
+                  value={progress.childName}
+                  onChange={(event) => {
+                    setNameInput(event.target.value)
+                    selectChild(event.target.value)
+                  }}
+                  aria-label="Select saved child"
+                >
+                  <option value="">Select a child</option>
+                  {savedNames.map((savedName) => (
+                    <option key={savedName} value={savedName}>
+                      {savedName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <p className="child-profile-note">
+              {name ? `Showing progress for ${name}.` : 'Type a name and press “Show progress” to save/switch child profiles.'}
+            </p>
+          </div>
+        </div>
+        <ProgressChart progress={progress} />
       </section>
 
       <section className="section container" aria-labelledby="modes-title">

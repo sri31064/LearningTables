@@ -2,6 +2,7 @@ import { MAX_MULTIPLIER, resolveFocusTables } from '@/data/tables'
 import type { ChallengeLevel, Question, QuestionKind } from '@/types'
 
 export type Rng = () => number
+export type TableWeights = Record<number, number>
 
 let questionCounter = 0
 
@@ -27,6 +28,26 @@ export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
 
 export function pickRandom<T>(items: readonly T[], rng: Rng = Math.random): T {
   return items[randInt(0, items.length - 1, rng)]
+}
+
+export function weightedPick<T>(
+  items: readonly T[],
+  weightFor: (item: T) => number,
+  rng: Rng = Math.random,
+): T {
+  if (items.length === 0) {
+    throw new Error('weightedPick requires at least one item')
+  }
+  const weights = items.map((item) => Math.max(0, weightFor(item)))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  if (total <= 0) return pickRandom(items, rng)
+
+  let roll = rng() * total
+  for (let index = 0; index < items.length; index += 1) {
+    roll -= weights[index]
+    if (roll < 0) return items[index]
+  }
+  return items[items.length - 1]
 }
 
 /**
@@ -155,19 +176,40 @@ function buildBalancedTableSequence(tables: number[], count: number, rng: Rng): 
   return avoidAdjacentRepeats(sequence.slice(0, count), rng)
 }
 
+function buildWeightedTableSequence(
+  tables: number[],
+  count: number,
+  weights: TableWeights,
+  rng: Rng,
+): number[] {
+  const sequence: number[] = []
+  for (let index = 0; index < count; index += 1) {
+    const previous = sequence[sequence.length - 1]
+    const candidates = previous === undefined ? tables : tables.filter((table) => table !== previous)
+    const pool = candidates.length > 0 ? candidates : tables
+    sequence.push(
+      weightedPick(pool, (table) => weights[table] ?? 1, rng),
+    )
+  }
+  return sequence
+}
+
 /**
- * Creates a practice round. Every table in the chosen focus gets a fair turn,
- * the same fact is not repeated back-to-back, and all questions are simple
- * multiplication facts.
+ * Creates a practice round. By default every table in the chosen focus gets a
+ * fair turn. When weights are supplied (from the child's progress), tables that
+ * need more work are chosen more often.
  */
 export function generatePracticeRound(
   focus: Parameters<typeof resolveFocusTables>[0],
   count: number,
   rng: Rng = Math.random,
+  weights?: TableWeights,
 ): Question[] {
   const tables = resolveFocusTables(focus)
   const safeCount = Math.max(1, Math.min(50, Math.floor(count)))
-  const sequence = buildBalancedTableSequence(tables, safeCount, rng)
+  const sequence = weights
+    ? buildWeightedTableSequence(tables, safeCount, weights, rng)
+    : buildBalancedTableSequence(tables, safeCount, rng)
   const usedMultipliers = new Map<number, Set<number>>()
   const questions: Question[] = []
   let previousFact = ''
@@ -206,11 +248,14 @@ export function generateChallengeQuestion(
   level: ChallengeLevel,
   previous: Question | null = null,
   rng: Rng = Math.random,
+  weights?: TableWeights,
 ): Question {
   let fallback: Question | null = null
 
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    const table = pickRandom(level.tables, rng)
+    const table = weights
+      ? weightedPick(level.tables, (candidate) => weights[candidate] ?? 1, rng)
+      : pickRandom(level.tables, rng)
     const other = randInt(1, level.multiplierMax, rng)
     const kind: QuestionKind =
       level.allowMissing && rng() < level.missingChance ? 'missing' : 'multiply'
